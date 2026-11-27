@@ -9,7 +9,9 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   background: #0b1220;
@@ -20,9 +22,9 @@ body {
 }
 
 h1 {
-  font-size: 24px;
-  text-align: center;
   color: #38bdf8;
+  text-align: center;
+  font-size: 24px;
 }
 
 .version {
@@ -32,17 +34,35 @@ h1 {
 
 .panel {
   background: #172033;
-  padding: 18px;
   border-radius: 15px;
+  padding: 18px;
   margin: 15px 0;
 }
 
-.status {
-  text-align: center;
-  font-size: 25px;
-  color: #fbbf24;
+input {
+  width: 100%;
+  padding: 15px;
+  margin: 8px 0;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  background: #0b1220;
+  color: white;
+  font-size: 16px;
+}
+
+button {
+  border: none;
+  border-radius: 12px;
+  padding: 18px 8px;
+  color: white;
+  font-size: 17px;
   font-weight: bold;
-  padding: 20px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .buttons {
@@ -51,23 +71,20 @@ h1 {
   gap: 12px;
 }
 
-button {
-  border: none;
-  border-radius: 12px;
-  padding: 20px 8px;
-  color: white;
-  font-size: 18px;
-  font-weight: bold;
-}
-
-button:disabled {
-  opacity: 0.6;
-}
-
 .arm { background: #2563eb; }
 .disarm { background: #16a34a; }
 .night1 { background: #4f46e5; }
 .night2 { background: #9333ea; }
+.login { background: #0284c7; width: 100%; }
+.logout { background: #dc2626; width: 100%; }
+
+.status {
+  text-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  padding: 20px;
+  color: #fbbf24;
+}
 
 .sensor {
   display: flex;
@@ -76,14 +93,26 @@ button:disabled {
   border-bottom: 1px solid #334155;
 }
 
-.unknown {
-  color: #94a3b8;
+.green { color: #22c55e; }
+.red { color: #ef4444; }
+.blue { color: #38bdf8; }
+.yellow { color: #fbbf24; }
+.gray { color: #94a3b8; }
+
+.message {
+  text-align: center;
+  padding: 12px;
+  overflow-wrap: anywhere;
 }
 
 .footer {
   text-align: center;
   color: #94a3b8;
   font-size: 12px;
+}
+
+[hidden] {
+  display: none !important;
 }
 </style>
 </head>
@@ -93,95 +122,492 @@ button:disabled {
 <h1>🛡 SECURE HOME SYSTEM</h1>
 <div class="version">VERSION 4.0 | ESP32-S3</div>
 
-<div class="panel">
-  <center>SYSTEM STATUS</center>
-  <div class="status" id="status">OFFLINE</div>
-  <center id="clock"></center>
+<div class="panel" id="loginPanel">
+
+  <h2>🔐 ADMIN LOGIN</h2>
+
+  <input
+    type="email"
+    id="email"
+    value="admin@securehome.local"
+    autocomplete="username"
+    placeholder="Email">
+
+  <input
+    type="password"
+    id="password"
+    autocomplete="current-password"
+    placeholder="Password">
+
+  <button class="login" id="loginBtn">
+    LOGIN
+  </button>
+
+  <div class="message red" id="loginMessage"></div>
+
 </div>
 
-<div class="buttons">
-  <button class="arm" disabled>🔒 ARM</button>
-  <button class="disarm" disabled>🔓 DISARM</button>
-  <button class="night1" disabled>🌙 NIGHT 1</button>
-  <button class="night2" disabled>🌙 NIGHT 2</button>
-</div>
+<div id="dashboard" hidden>
 
-<div class="panel">
-  <h3>MAGNETIC SENSORS</h3>
-
-  <div class="sensor">
-    DOOR <span class="unknown">UNKNOWN</span>
+  <div class="panel">
+    <center>SYSTEM STATUS</center>
+    <div class="status" id="status">OFFLINE</div>
+    <center id="clock"></center>
   </div>
 
-  <div class="sensor">
-    WINDOW SALONI <span class="unknown">UNKNOWN</span>
+  <div class="buttons">
+    <button class="arm" data-action="ARM" disabled>
+      🔒 ARM
+    </button>
+
+    <button class="disarm" data-action="DISARM" disabled>
+      🔓 DISARM
+    </button>
+
+    <button class="night1" data-action="NIGHT1" disabled>
+      🌙 NIGHT 1
+    </button>
+
+    <button class="night2" data-action="NIGHT2" disabled>
+      🌙 NIGHT 2
+    </button>
   </div>
 
-  <div class="sensor">
-    WINDOW DOMATIO <span class="unknown">UNKNOWN</span>
+  <div class="message yellow" id="commandMessage"></div>
+
+  <div class="panel">
+
+    <h3>MAGNETIC SENSORS</h3>
+
+    <div class="sensor">
+      DOOR
+      <span id="door" class="gray">UNKNOWN</span>
+    </div>
+
+    <div class="sensor">
+      WINDOW SALONI
+      <span id="windowSaloni" class="gray">UNKNOWN</span>
+    </div>
+
+    <div class="sensor">
+      WINDOW DOMATIO
+      <span id="windowDomatio" class="gray">UNKNOWN</span>
+    </div>
+
+    <div class="sensor">
+      WINDOW WC
+      <span id="windowWC" class="gray">UNKNOWN</span>
+    </div>
+
   </div>
 
-  <div class="sensor">
-    WINDOW WC <span class="unknown">UNKNOWN</span>
-  </div>
-</div>
+  <div class="panel">
 
-<div class="panel">
-  <h3>PIR SENSORS</h3>
+    <h3>PIR SENSORS</h3>
 
-  <div class="sensor">
-    PIR KOUZINA <span class="unknown">UNKNOWN</span>
+    <div class="sensor">
+      PIR KOUZINA
+      <span id="pirKouzina" class="gray">UNKNOWN</span>
+    </div>
+
+    <div class="sensor">
+      PIR SALONI
+      <span id="pirSaloni" class="gray">UNKNOWN</span>
+    </div>
+
+    <div class="sensor">
+      PIR DOMATIO
+      <span id="pirDomatio" class="gray">UNKNOWN</span>
+    </div>
+
   </div>
 
-  <div class="sensor">
-    PIR SALONI <span class="unknown">UNKNOWN</span>
+  <div class="panel">
+
+    <h3>CONNECTION STATUS</h3>
+
+    <div class="sensor">
+      ESP32-S3
+      <span id="espStatus" class="red">OFFLINE</span>
+    </div>
+
+    <div class="sensor">
+      Firebase
+      <span id="firebaseStatus" class="gray">CONNECTING</span>
+    </div>
+
+    <div class="sensor">
+      Telegram
+      <span id="telegramStatus" class="gray">BROWSER</span>
+    </div>
+
+    <div class="sensor">
+      USER
+      <span class="green">ADMIN</span>
+    </div>
+
   </div>
 
-  <div class="sensor">
-    PIR DOMATIO <span class="unknown">UNKNOWN</span>
-  </div>
-</div>
+  <button class="logout" id="logoutBtn">
+    LOGOUT
+  </button>
 
-<div class="panel">
-  <h3>CONNECTION STATUS</h3>
-  <div class="sensor">
-    ESP32-S3 <span class="unknown">OFFLINE</span>
-  </div>
-  <div class="sensor">
-    Telegram <span id="telegram">BROWSER</span>
-  </div>
-  <div class="sensor">
-    Firebase <span class="unknown">NOT CONNECTED</span>
-  </div>
 </div>
 
 <div class="footer">
-  SECURE HOME SYSTEM V4.0
+  <p>SECURE HOME SYSTEM V4.0</p>
   <p>BY DIMITRIS</p>
 </div>
 
-<script>
+<script type="module">
+
+import {
+  initializeApp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut,
+  setPersistence,
+  inMemoryPersistence
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+import {
+  getDatabase,
+  ref,
+  set,
+  onValue,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBc2lDRXYKPvCWZzVw06CYFQmZWLt5dT14",
+  authDomain: "home-system-e4540.firebaseapp.com",
+  databaseURL: "https://home-system-e4540-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "home-system-e4540",
+  storageBucket: "home-system-e4540.firebasestorage.app",
+  messagingSenderId: "1002181141067",
+  appId: "1:1002181141067:web:64a7c7bca3af18878963ce"
+};
+
+const ADMIN_UID = "7udZZShQWdOkOMD9s0QqpaaTRBt2";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
 const tg = window.Telegram?.WebApp;
+
+const el = id => document.getElementById(id);
+
+let unsubscribers = [];
+let lastSeen = 0;
+let currentMode = "UNKNOWN";
+let firebaseConnected = false;
+let serverOffset = 0;
+let commandPending = false;
 
 if (tg) {
   tg.ready();
   tg.expand();
 
   if (tg.initData) {
-    document.getElementById("telegram").textContent =
-      "APP OPENED";
+    el("telegramStatus").textContent = "APP OPENED";
+    el("telegramStatus").className = "green";
   }
 }
 
 function updateClock() {
   const now = new Date();
-  document.getElementById("clock").textContent =
-    now.toLocaleTimeString("el-GR") + " | " +
+
+  el("clock").textContent =
+    now.toLocaleTimeString("el-GR") +
+    " | " +
     now.toLocaleDateString("el-GR");
 }
 
-updateClock();
 setInterval(updateClock, 1000);
+updateClock();
+
+function isAdmin() {
+  return auth.currentUser?.uid === ADMIN_UID;
+}
+
+function isOnline() {
+  const age = Date.now() + serverOffset - lastSeen;
+
+  return firebaseConnected &&
+    lastSeen > 0 &&
+    age >= -1000 &&
+    age < 15000;
+}
+
+function updateConnection() {
+
+  const online = isOnline();
+
+  el("espStatus").textContent =
+    online ? "ONLINE" : "OFFLINE";
+
+  el("espStatus").className =
+    online ? "green" : "red";
+
+  el("status").textContent =
+    online ? currentMode : "OFFLINE";
+
+  el("status").style.color =
+    !online ? "#ef4444" :
+    currentMode === "ALARM" ? "#ef4444" :
+    currentMode === "STANDBY" ? "#22c55e" :
+    currentMode.includes("DELAY") ? "#fbbf24" :
+    "#38bdf8";
+
+  document.querySelectorAll("[data-action]")
+    .forEach(button => {
+      button.disabled =
+        !online || !isAdmin() || commandPending;
+    });
+
+  if (!online) {
+    resetSensors();
+  }
+}
+
+setInterval(updateConnection, 1000);
+
+function resetSensors() {
+  [
+    "door",
+    "windowSaloni",
+    "windowDomatio",
+    "windowWC",
+    "pirKouzina",
+    "pirSaloni",
+    "pirDomatio"
+  ].forEach(id => {
+    el(id).textContent = "UNKNOWN";
+    el(id).className = "gray";
+  });
+}
+
+function updateSensor(id, value, pir = false) {
+
+  if (typeof value !== "boolean") {
+    el(id).textContent = "UNKNOWN";
+    el(id).className = "gray";
+    return;
+  }
+
+  el(id).textContent = pir
+    ? (value ? "MOTION" : "NO MOTION")
+    : (value ? "OPEN" : "CLOSED");
+
+  el(id).className = value ? "red" : "green";
+}
+
+el("loginBtn").onclick = async () => {
+
+  el("loginBtn").disabled = true;
+  el("loginMessage").textContent = "CONNECTING...";
+
+  try {
+
+    await setPersistence(auth, inMemoryPersistence);
+
+    const result = await signInWithEmailAndPassword(
+      auth,
+      el("email").value.trim(),
+      el("password").value
+    );
+
+    el("password").value = "";
+
+    if (result.user.uid !== ADMIN_UID) {
+      await signOut(auth);
+      throw new Error("ACCESS DENIED");
+    }
+
+    el("loginMessage").textContent = "";
+
+  } catch (error) {
+
+    el("loginMessage").textContent =
+      "LOGIN ERROR: " + error.message;
+
+  } finally {
+
+    el("loginBtn").disabled = false;
+
+  }
+};
+
+function stopListeners() {
+
+  unsubscribers.forEach(unsubscribe => unsubscribe());
+  unsubscribers = [];
+
+  lastSeen = 0;
+  currentMode = "UNKNOWN";
+  firebaseConnected = false;
+
+  resetSensors();
+  updateConnection();
+}
+
+function startListeners() {
+
+  stopListeners();
+
+  unsubscribers.push(
+    onValue(ref(db, ".info/connected"), snapshot => {
+
+      firebaseConnected = snapshot.val() === true;
+
+      el("firebaseStatus").textContent =
+        firebaseConnected ? "CONNECTED" : "OFFLINE";
+
+      el("firebaseStatus").className =
+        firebaseConnected ? "green" : "red";
+
+      updateConnection();
+    })
+  );
+
+  unsubscribers.push(
+    onValue(ref(db, ".info/serverTimeOffset"), snapshot => {
+      serverOffset = snapshot.val() || 0;
+    })
+  );
+
+  unsubscribers.push(
+    onValue(ref(db, "status"), snapshot => {
+
+      const data = snapshot.val() || {};
+
+      currentMode = typeof data.mode === "string"
+        ? data.mode : "UNKNOWN";
+
+      lastSeen = Number(data.lastSeen) || 0;
+
+      updateConnection();
+
+    }, () => {
+      lastSeen = 0;
+      updateConnection();
+    })
+  );
+
+  unsubscribers.push(
+    onValue(ref(db, "sensors"), snapshot => {
+
+      const data = snapshot.val() || {};
+
+      if (!isOnline()) {
+        resetSensors();
+        return;
+      }
+
+      updateSensor("door", data.door);
+      updateSensor("windowSaloni", data.windowSaloni);
+      updateSensor("windowDomatio", data.windowDomatio);
+      updateSensor("windowWC", data.windowWC);
+
+      updateSensor("pirKouzina", data.pirKouzina, true);
+      updateSensor("pirSaloni", data.pirSaloni, true);
+      updateSensor("pirDomatio", data.pirDomatio, true);
+
+    }, resetSensors)
+  );
+}
+
+onAuthStateChanged(auth, async user => {
+
+  if (user && user.uid === ADMIN_UID) {
+
+    el("loginPanel").hidden = true;
+    el("dashboard").hidden = false;
+
+    startListeners();
+
+  } else {
+
+    stopListeners();
+
+    el("dashboard").hidden = true;
+    el("loginPanel").hidden = false;
+
+    if (user) {
+      await signOut(auth);
+    }
+  }
+});
+
+async function sendCommand(action) {
+
+  if (!isAdmin() || !isOnline() || commandPending) {
+    return;
+  }
+
+  if (!window.confirm("CONFIRM " + action + "?")) {
+    return;
+  }
+
+  if (!isOnline() || !isAdmin()) {
+    return;
+  }
+
+  commandPending = true;
+  updateConnection();
+
+  el("commandMessage").textContent =
+    "SENDING " + action + "...";
+
+  try {
+
+    await set(ref(db, "command"), {
+      action: action,
+      timestamp: serverTimestamp()
+    });
+
+    el("commandMessage").textContent =
+      action + " SENT — WAITING FOR ESP32";
+
+    if (tg?.HapticFeedback) {
+      tg.HapticFeedback.impactOccurred("light");
+    }
+
+  } catch (error) {
+
+    el("commandMessage").textContent =
+      "COMMAND ERROR: " + error.message;
+
+  } finally {
+
+    commandPending = false;
+    updateConnection();
+
+  }
+}
+
+document.querySelectorAll("[data-action]")
+  .forEach(button => {
+
+    button.onclick = () =>
+      sendCommand(button.dataset.action);
+
+  });
+
+el("logoutBtn").onclick = async () => {
+
+  await signOut(auth);
+
+  el("commandMessage").textContent = "";
+  el("password").value = "";
+
+};
+
 </script>
 
 </body>
