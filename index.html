@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SECURE HOME SYSTEM V4.0</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  background: #0b1220;
+  color: white;
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 15px;
+}
+
+h1 {
+  font-size: 24px;
+  text-align: center;
+  color: #38bdf8;
+}
+
+.version {
+  text-align: center;
+  color: #94a3b8;
+}
+
+.panel {
+  background: #172033;
+  padding: 18px;
+  border-radius: 15px;
+  margin: 15px 0;
+}
+
+.status {
+  text-align: center;
+  font-size: 25px;
+  color: #fbbf24;
+  font-weight: bold;
+  padding: 20px;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+button {
+  border: none;
+  border-radius: 12px;
+  padding: 20px 8px;
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+.arm { background: #2563eb; }
+.disarm { background: #16a34a; }
+.night1 { background: #4f46e5; }
+.night2 { background: #9333ea; }
+
+.sensor {
+  display: flex;
+  justify-content: space-between;
+  padding: 13px 0;
+  border-bottom: 1px solid #334155;
+}
+
+.unknown {
+  color: #94a3b8;
+}
+
+.footer {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🛡 SECURE HOME SYSTEM</h1>
+<div class="version">VERSION 4.0 | ESP32-S3</div>
+
+<div class="panel">
+  <center>SYSTEM STATUS</center>
+  <div class="status" id="status">OFFLINE</div>
+  <center id="clock"></center>
+</div>
+
+<div class="buttons">
+  <button class="arm" disabled>🔒 ARM</button>
+  <button class="disarm" disabled>🔓 DISARM</button>
+  <button class="night1" disabled>🌙 NIGHT 1</button>
+  <button class="night2" disabled>🌙 NIGHT 2</button>
+</div>
+
+<div class="panel">
+  <h3>MAGNETIC SENSORS</h3>
+
+  <div class="sensor">
+    DOOR <span class="unknown">UNKNOWN</span>
+  </div>
+
+  <div class="sensor">
+    WINDOW SALONI <span class="unknown">UNKNOWN</span>
+  </div>
+
+  <div class="sensor">
+    WINDOW DOMATIO <span class="unknown">UNKNOWN</span>
+  </div>
+
+  <div class="sensor">
+    WINDOW WC <span class="unknown">UNKNOWN</span>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>PIR SENSORS</h3>
+
+  <div class="sensor">
+    PIR KOUZINA <span class="unknown">UNKNOWN</span>
+  </div>
+
+  <div class="sensor">
+    PIR SALONI <span class="unknown">UNKNOWN</span>
+  </div>
+
+  <div class="sensor">
+    PIR DOMATIO <span class="unknown">UNKNOWN</span>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>CONNECTION STATUS</h3>
+  <div class="sensor">
+    ESP32-S3 <span class="unknown">OFFLINE</span>
+  </div>
+  <div class="sensor">
+    Telegram <span id="telegram">BROWSER</span>
+  </div>
+  <div class="sensor">
+    Firebase <span class="unknown">NOT CONNECTED</span>
+  </div>
+</div>
+
+<div class="footer">
+  SECURE HOME SYSTEM V4.0
+  <p>BY DIMITRIS</p>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+
+  if (tg.initData) {
+    document.getElementById("telegram").textContent =
+      "APP OPENED";
+  }
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById("clock").textContent =
+    now.toLocaleTimeString("el-GR") + " | " +
+    now.toLocaleDateString("el-GR");
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>
